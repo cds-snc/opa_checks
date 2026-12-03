@@ -9,7 +9,7 @@ deny_cloudfront_s3_missing_default_root_object[msg] {
 	resource.type == "aws_cloudfront_distribution"
 
 	# Origin is served by an S3 bucket
-	resource.change.after.origin[_].s3_origin_config
+	count(resource.change.after.origin[_].s3_origin_config) > 0
 
 	# default_root_object is missing or empty
 	root_object := object.get(resource.change.after, "default_root_object", "")
