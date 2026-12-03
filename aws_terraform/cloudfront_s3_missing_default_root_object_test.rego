@@ -61,6 +61,7 @@ test_lambda_origin_missing_default_root_object {
 		"change": {"after": {"origin": [{
 			"domain_name": "example.lambda-url.us-east-1.on.aws",
 			"custom_origin_config": [{"origin_protocol_policy": "https-only"}],
+			"s3_origin_config": [],
 		}]}},
 	}]}
 
