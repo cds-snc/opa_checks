@@ -27,7 +27,7 @@
 | SNS topic encryption | SNS topics must set `kms_master_key_id` to a customer managed or AWS managed KMS key | DENY |
 | SSM parameter name | Checks that an SSM parameter name does not start with `aws` or `ssm` (case-insensitive) | DENY |
 | Tagging | All resources that allow tags have a `CostCentre` and `Terraform` tag | WARN |
-| Unscoped IAM Service Roles | All IAM policies that have a service user as the `Principal` should have a condition limiting access to the account. (`sts:AssumeRole` actions are excepted) | WARN |
+| Unscoped IAM Service Roles | IAM role trust policies and resource policies (S3, SNS, SQS, KMS, Secrets Manager, ECR, CloudWatch Logs) that allow a service `Principal` should have an `aws:SourceAccount`, `aws:SourceArn`, `aws:SourceOrgID`, `aws:SourceOrgPaths` or `aws:SourceOwner` condition limiting access to the account. (`sts:AssumeRole` actions are excepted) | WARN |
 | Unsupported Lambda runtime | Checks if the lambda runtime is unsupported | DENY |
 | WAF duplicate priorities | Checks if the WAF rule has duplicate priorities | DENY |
 

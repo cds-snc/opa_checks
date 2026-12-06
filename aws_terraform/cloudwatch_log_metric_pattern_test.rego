@@ -95,3 +95,24 @@ test_brackets {
 
 	count(r) == 0
 }
+
+test_escaped_quotes_still_checked {
+	r := main.warn_cloudwatch_log_metric_pattern with input as {"resource_changes": [{
+		"address": "foo",
+		"type": "aws_cloudwatch_log_metric_filter",
+		"change": {"after": {"pattern": "! foo \\\"bar\\\""}},
+	}]}
+
+	count(r) == 1
+	r[_] == "Cloudwatch log metric pattern is invalid: [\"foo\"]"
+}
+
+test_escaped_quotes_inside_quotes_valid {
+	r := main.warn_cloudwatch_log_metric_pattern with input as {"resource_changes": [{
+		"address": "foo",
+		"type": "aws_cloudwatch_log_metric_filter",
+		"change": {"after": {"pattern": "\"foo \\\"bar\\\" baz\""}},
+	}]}
+
+	count(r) == 0
+}

@@ -30,11 +30,11 @@ cloudwatch_log_metric_pattern[r] = resources {
 		changes.type == "aws_cloudwatch_log_metric_filter"
 
 		pattern := changes.change.after.pattern
-		pattern = replace(pattern, "\\\"", "＂")
+		normalized := replace(pattern, "\\\"", "＂")
 
-		regex.match(`[^[:alnum:],_,\s]`, pattern)
-		not regex.match(`(^{.+}$|^\[.+\]$)`, pattern)
-		parts := split(pattern, "\"")
+		regex.match(`[^[:alnum:],_,\s]`, normalized)
+		not regex.match(`(^{.+}$|^\[.+\]$)`, normalized)
+		parts := split(normalized, "\"")
 		invalid_pattern(parts)
 	]
 }

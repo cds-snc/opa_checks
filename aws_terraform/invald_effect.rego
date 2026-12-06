@@ -10,7 +10,12 @@ policy_documents_with_invalid_names[r] = resources {
 	resources := [resource |
 		resource := changes.address
 		changes.type == "aws_iam_policy_document"
-		not valid_effects[changes.change.after.statement[r].effect]
+		invalid := [i |
+			effect := changes.change.after.statement[i].effect
+			not valid_effects[effect]
+		]
+
+		count(invalid) > 0
 	]
 }
 

@@ -65,3 +65,64 @@ test_tcp_on_protocol {
 
 	count(r) == 0
 }
+
+test_protocol_and_ports_on_different_rules {
+	r := main.deny_sg_has_invalid_ports with input as {"resource_changes": [{
+		"address": "foo",
+		"type": "aws_security_group",
+		"change": {"after": {"ingress": [{"from_port": 443, "protocol": "tcp", "to_port": 443}], "egress": [
+			{
+				"from_port": 0,
+				"protocol": "-1",
+				"to_port": 0,
+			},
+			{
+				"from_port": 443,
+				"protocol": "tcp",
+				"to_port": 443,
+			},
+		]}},
+	}]}
+
+	count(r) == 0
+}
+
+test_bad_ports_ingress_only {
+	r := main.deny_sg_has_invalid_ports with input as {"resource_changes": [{
+		"address": "foo",
+		"type": "aws_security_group",
+		"change": {"after": {"ingress": [{
+			"from_port": 443,
+			"protocol": "-1",
+			"to_port": 443,
+		}]}},
+	}]}
+
+	count(r) == 1
+	r[_] == "Security group has invalid ports for protocol: [\"foo\"]"
+}
+
+test_bad_ports_egress_only {
+	r := main.deny_sg_has_invalid_ports with input as {"resource_changes": [
+		{
+			"address": "bucket",
+			"type": "aws_s3_bucket",
+			"change": {"after": {}},
+		},
+		{
+			"address": "foo",
+			"type": "aws_security_group",
+			"change": {"after": {
+				"egress": [{
+					"from_port": 0,
+					"protocol": "-1",
+					"to_port": 443,
+				}],
+				"ingress": [],
+			}},
+		},
+	]}
+
+	count(r) == 1
+	r[_] == "Security group has invalid ports for protocol: [\"foo\"]"
+}

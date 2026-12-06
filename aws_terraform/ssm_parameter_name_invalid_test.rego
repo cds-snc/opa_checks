@@ -93,3 +93,20 @@ test_broken_plan {
 
 	count(r) == 0
 }
+
+test_ssm_name_starts_with_mixed_case {
+	r := main.deny_ssm_name_that_starts_with_aws_or_ssm with input as {"resource_changes": [
+		{
+			"type": "aws_ssm_parameter",
+			"change": {"after": {"name": "Aws_param_name"}},
+		},
+		{
+			"type": "aws_ssm_parameter",
+			"change": {"after": {"name": "sSm_param_name"}},
+		},
+	]}
+
+	count(r) == 2
+	r["SSM parameter name 'Aws_param_name' should not start with 'aws' or 'ssm' (case-insensitive)"]
+	r["SSM parameter name 'sSm_param_name' should not start with 'aws' or 'ssm' (case-insensitive)"]
+}

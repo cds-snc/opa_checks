@@ -64,3 +64,43 @@ test_username_valid_start {
 
 	count(r) == 0
 }
+
+test_username_invalid_start_ignores_other_resources {
+	r := main.deny_postgres_main_username_alpha with input as {"resource_changes": [
+		{
+			"address": "foo",
+			"type": "aws_rds_cluster",
+			"change": {"after": {"master_username": "a"}},
+		},
+		{
+			"address": "bar",
+			"type": "aws_docdb_cluster",
+			"change": {"after": {"master_username": "1"}},
+		},
+		{
+			"address": "baz",
+			"type": "aws_s3_bucket",
+			"change": {"after": {"bucket": "baz"}},
+		},
+	]}
+
+	count(r) == 0
+}
+
+test_username_invalid_start_mixed_resources {
+	r := main.deny_postgres_main_username_alpha with input as {"resource_changes": [
+		{
+			"address": "foo",
+			"type": "aws_rds_cluster",
+			"change": {"after": {"master_username": "1"}},
+		},
+		{
+			"address": "bar",
+			"type": "aws_s3_bucket",
+			"change": {"after": {"bucket": "bar"}},
+		},
+	]}
+
+	count(r) == 1
+	r[_] == "Postgresql main username must start with a letter: [\"foo\"]"
+}

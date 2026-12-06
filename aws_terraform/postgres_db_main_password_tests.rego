@@ -86,3 +86,20 @@ test_password_valid_char {
 
 	count(r) == 0
 }
+
+test_password_invalid_char_ignores_other_resources {
+	r := main.deny_postgres_main_password_invalid_chars with input as {"resource_changes": [
+		{
+			"address": "foo",
+			"type": "aws_rds_cluster",
+			"change": {"after": {"master_password": "asdfoasd"}},
+		},
+		{
+			"address": "bar",
+			"type": "aws_db_instance",
+			"change": {"after": {"master_password": "@"}},
+		},
+	]}
+
+	count(r) == 0
+}

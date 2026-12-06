@@ -4,7 +4,9 @@ main_username_invalid_first_char[r] = resources {
 	changes := input.resource_changes[r]
 	resources := [address |
 		address := changes.address
-		not regex.match("^[A-Za-z]+", changes.change.after.master_username)
+		changes.type == "aws_rds_cluster"
+		username := changes.change.after.master_username
+		not regex.match("^[A-Za-z]+", username)
 	]
 }
 

@@ -4,6 +4,7 @@ main_password_invalid_chars[r] = resources {
 	changes := input.resource_changes[r]
 	resources := [address |
 		address := changes.address
+		changes.type == "aws_rds_cluster"
 		regex.match("[/\"@]+", changes.change.after.master_password)
 	]
 }

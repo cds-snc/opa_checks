@@ -83,3 +83,29 @@ test_correct_uri_on_http_proxy {
 
 	count(r) == 0
 }
+
+test_unknown_uri_on_aws_proxy {
+	r := main.deny_api_gateway_integration_uri with input as {"resource_changes": [{
+		"address": "foo",
+		"type": "aws_api_gateway_integration",
+		"change": {
+			"after": {"type": "AWS_PROXY"},
+			"after_unknown": {"uri": true},
+		},
+	}]}
+
+	count(r) == 0
+}
+
+test_unknown_uri_on_http_proxy {
+	r := main.deny_api_gateway_integration_uri with input as {"resource_changes": [{
+		"address": "foo",
+		"type": "aws_api_gateway_integration",
+		"change": {
+			"after": {"type": "HTTP_PROXY"},
+			"after_unknown": {"uri": true},
+		},
+	}]}
+
+	count(r) == 0
+}

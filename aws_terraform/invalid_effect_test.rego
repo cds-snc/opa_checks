@@ -32,3 +32,32 @@ test_invalid_effect {
 	r[_] == "Policy document has invalid effect: [\"foo\"]"
 	count(r) == 1
 }
+
+test_invalid_effect_in_later_statement {
+	r := main.deny_invalid_effect with input as {"resource_changes": [{
+		"address": "foo",
+		"type": "aws_iam_policy_document",
+		"change": {"after": {"statement": [{"effect": "Allow"}, {"effect": "bar"}]}},
+	}]}
+
+	r[_] == "Policy document has invalid effect: [\"foo\"]"
+	count(r) == 1
+}
+
+test_invalid_effect_resource_not_first {
+	r := main.deny_invalid_effect with input as {"resource_changes": [
+		{
+			"address": "bucket",
+			"type": "aws_s3_bucket",
+			"change": {"after": {}},
+		},
+		{
+			"address": "foo",
+			"type": "aws_iam_policy_document",
+			"change": {"after": {"statement": [{"effect": "bar"}]}},
+		},
+	]}
+
+	r[_] == "Policy document has invalid effect: [\"foo\"]"
+	count(r) == 1
+}

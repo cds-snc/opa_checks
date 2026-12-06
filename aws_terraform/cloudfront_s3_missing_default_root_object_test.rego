@@ -67,3 +67,70 @@ test_lambda_origin_missing_default_root_object {
 
 	count(r) == 0
 }
+
+# S3 origin using Origin Access Control (no s3_origin_config) missing default_root_object -> violation
+test_s3_oac_origin_missing_default_root_object {
+	r := main.deny_cloudfront_s3_missing_default_root_object with input as {"resource_changes": [{
+		"type": "aws_cloudfront_distribution",
+		"address": "aws_cloudfront_distribution.example",
+		"change": {"after": {"origin": [{
+			"origin_access_control_id": "E2QWRUHAPOMQZL",
+			"custom_origin_config": [],
+			"s3_origin_config": [],
+		}]}},
+	}]}
+
+	count(r) == 1
+}
+
+# Lambda function URL origin using Origin Access Control -> no violation
+test_lambda_oac_origin_missing_default_root_object {
+	r := main.deny_cloudfront_s3_missing_default_root_object with input as {"resource_changes": [{
+		"type": "aws_cloudfront_distribution",
+		"address": "aws_cloudfront_distribution.example",
+		"change": {"after": {"origin": [{
+			"domain_name": "example.lambda-url.us-east-1.on.aws",
+			"origin_access_control_id": "E2QWRUHAPOMQZL",
+			"custom_origin_config": [{"origin_protocol_policy": "https-only"}],
+			"s3_origin_config": [],
+		}]}},
+	}]}
+
+	count(r) == 0
+}
+
+# Origin domain is an S3 REST endpoint missing default_root_object -> violation
+test_s3_domain_origin_missing_default_root_object {
+	r := main.deny_cloudfront_s3_missing_default_root_object with input as {"resource_changes": [{
+		"type": "aws_cloudfront_distribution",
+		"address": "aws_cloudfront_distribution.example",
+		"change": {"after": {"origin": [
+			{
+				"domain_name": "example.lambda-url.us-east-1.on.aws",
+				"custom_origin_config": [{"origin_protocol_policy": "https-only"}],
+			},
+			{
+				"domain_name": "my-bucket.s3.ca-central-1.amazonaws.com",
+				"origin_access_control_id": "",
+				"s3_origin_config": [],
+			},
+		]}},
+	}]}
+
+	count(r) == 1
+}
+
+# Origin domain is an S3 website endpoint missing default_root_object -> no violation
+test_s3_website_origin_missing_default_root_object {
+	r := main.deny_cloudfront_s3_missing_default_root_object with input as {"resource_changes": [{
+		"type": "aws_cloudfront_distribution",
+		"address": "aws_cloudfront_distribution.example",
+		"change": {"after": {"origin": [{
+			"domain_name": "my-bucket.s3-website.ca-central-1.amazonaws.com",
+			"custom_origin_config": [{"origin_protocol_policy": "http-only"}],
+			"s3_origin_config": [],
+		}]}},
+	}]}
+
+	count(r) == 0
+}
