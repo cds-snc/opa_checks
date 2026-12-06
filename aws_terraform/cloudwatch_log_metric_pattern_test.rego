@@ -118,3 +118,25 @@ test_escaped_quotes_inside_quotes_valid if {
 
 	count(r) == 0
 }
+
+test_pattern_mixed_resources if {
+	r := main.warn_cloudwatch_log_metric_pattern with input as {"resource_changes": [
+		{
+			"address": "not_metric_filter",
+			"type": "aws_cloudwatch_log_subscription_filter",
+			"change": {"after": {"pattern": "\"foo"}},
+		},
+		{
+			"address": "good",
+			"type": "aws_cloudwatch_log_metric_filter",
+			"change": {"after": {"pattern": "\"ERROR: foo\""}},
+		},
+		{
+			"address": "bad",
+			"type": "aws_cloudwatch_log_metric_filter",
+			"change": {"after": {"pattern": "\"foo"}},
+		},
+	]}
+
+	r == {"Cloudwatch log metric pattern is invalid: [\"bad\"]"}
+}

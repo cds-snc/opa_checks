@@ -57,3 +57,25 @@ test_multiple_trailing_commas_in_container_definition if {
 	count(r) == 1
 	r[_] == "Container definition contains trailing commas: [\"foo\"]"
 }
+
+test_trailing_comma_mixed_resources if {
+	r := main.deny_container_definition_template_with_trailing_comma with input as {"resource_changes": [
+		{
+			"address": "not_task_definition",
+			"type": "aws_ecs_service",
+			"change": {"after": {"container_definitions": "[{\"name\": \"foo\"},]"}},
+		},
+		{
+			"address": "good",
+			"type": "aws_ecs_task_definition",
+			"change": {"after": {"container_definitions": "[{\"name\": \"foo\"}]"}},
+		},
+		{
+			"address": "bad",
+			"type": "aws_ecs_task_definition",
+			"change": {"after": {"container_definitions": "[{\"name\": \"foo\"},]"}},
+		},
+	]}
+
+	r == {"Container definition contains trailing commas: [\"bad\"]"}
+}

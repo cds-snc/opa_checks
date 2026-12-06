@@ -57,3 +57,25 @@ test_multiple_container_definition_name if {
 	count(r) == 1
 	r[_] == "Container definition contains spaces: [\"foo\"]"
 }
+
+test_name_with_spaces_mixed_resources if {
+	r := main.deny_container_definition_name_with_spaces with input as {"resource_changes": [
+		{
+			"address": "not_task_definition",
+			"type": "aws_ecs_service",
+			"change": {"after": {"container_definitions": "[{\"name\": \"has space\"}]"}},
+		},
+		{
+			"address": "good",
+			"type": "aws_ecs_task_definition",
+			"change": {"after": {"container_definitions": "[{\"name\": \"nospace\"}]"}},
+		},
+		{
+			"address": "bad",
+			"type": "aws_ecs_task_definition",
+			"change": {"after": {"container_definitions": "[{\"name\": \"ok\"}, {\"name\": \"has space\"}]"}},
+		},
+	]}
+
+	r == {"Container definition contains spaces: [\"bad\"]"}
+}

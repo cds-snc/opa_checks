@@ -111,3 +111,25 @@ test_unknown_uri_on_http_proxy if {
 
 	count(r) == 0
 }
+
+test_invalid_uri_mixed_resources if {
+	r := main.deny_api_gateway_integration_uri with input as {"resource_changes": [
+		{
+			"address": "not_integration",
+			"type": "aws_api_gateway_method",
+			"change": {"after": {"type": "AWS_PROXY", "uri": "not-an-arn"}},
+		},
+		{
+			"address": "good",
+			"type": "aws_api_gateway_integration",
+			"change": {"after": {"type": "HTTP_PROXY", "uri": "https://example.com"}},
+		},
+		{
+			"address": "bad",
+			"type": "aws_api_gateway_integration",
+			"change": {"after": {"type": "AWS_PROXY", "uri": "not-an-arn"}},
+		},
+	]}
+
+	r == {"API gateway integration has invalid uri: [\"bad\"]"}
+}

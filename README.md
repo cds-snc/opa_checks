@@ -17,16 +17,17 @@
 | Cloudwatch log metric pattern | Checks if the Cloudwatch log metric pattern is valid | WARN |
 | Container name spaces | Checks if ECS container definitions have a name with spaces in it | DENY |
 | Container definition trailing commas | Checks if ECS container definitions have trailing commas in it | DENY |
-| Invalid effect | IAM Policy `Effect` is only `Approve` or `Deny`| DENY |
+| Invalid effect | IAM Policy `Effect` is only `Allow` or `Deny` | DENY |
+| Lambda alias version | A Lambda alias that points to a numbered `function_version` must not target a function created in the same plan without `publish = true` (only `$LATEST` would exist) | DENY |
 | Lambda permission public principal | Lambda permissions cannot use a public `*` principal | DENY |
-| Lambda VPC ENI permission | A lambda attached to a VPC is missing the permissions to mange an ENI | DENY |
+| Lambda VPC ENI permission | A lambda attached to a VPC (in the root or a child module) has a role from the same module without permission to manage ENIs: the `AWSLambdaVPCAccessExecutionRole` or `AWSLambdaENIManagementAccess` managed policy, or an inline/custom policy allowing `ec2:CreateNetworkInterface`, `ec2:DescribeNetworkInterfaces` and `ec2:DeleteNetworkInterface`. Policies that can't be evaluated at plan time are assumed to be valid | DENY |
 | Postgres DB password | Postgres DB password is:<ul><li>greater than 8 characters</li><li>does not contain `/`, `"` or `@`</li><li>is not on the reserved list</li></ul> | DENY |
 | Postgres DB username | Postgres DB username:<ul><li>starts with a letter</li><li>is no longer than 63 characters</li><li>is not on the reserved list</li></ul> | DENY |
 | Postgres DB name | Postgres DB name is:<ul><li>is not on the reserved list</li></ul> | DENY |
 | Security group invalid ports | Deny if protocol is set to `-1` but the port range is not set to `0` | DENY |
 | SNS topic encryption | SNS topics must set `kms_master_key_id` to a customer managed or AWS managed KMS key | DENY |
 | SSM parameter name | Checks that an SSM parameter name does not start with `aws` or `ssm` (case-insensitive) | DENY |
-| Tagging | All resources that allow tags have a `CostCentre` and `Terraform` tag | WARN |
+| Tagging | All resources that allow tags have a `CostCentre` and `Terraform` tag, including tags inherited from the provider's `default_tags` (`tags_all`) | WARN |
 | Unscoped IAM Service Roles | IAM role trust policies and resource policies (S3, SNS, SQS, KMS, Secrets Manager, ECR, CloudWatch Logs) that allow a service `Principal` should have an `aws:SourceAccount`, `aws:SourceArn`, `aws:SourceOrgID`, `aws:SourceOrgPaths` or `aws:SourceOwner` condition limiting access to the account. (`sts:AssumeRole` actions are excepted) | WARN |
 | Unsupported Lambda runtime | Checks if the lambda runtime is unsupported | DENY |
 | WAF duplicate priorities | Checks if the WAF rule has duplicate priorities | DENY |

@@ -136,3 +136,25 @@ test_s3_website_origin_missing_default_root_object if {
 
 	count(r) == 0
 }
+
+test_s3_origin_missing_default_root_object_mixed_resources if {
+	r := main.deny_cloudfront_s3_missing_default_root_object with input as {"resource_changes": [
+		{
+			"type": "aws_s3_bucket",
+			"address": "aws_s3_bucket.example",
+			"change": {"after": {"origin": [{"s3_origin_config": [{"origin_access_identity": "foo"}]}]}},
+		},
+		{
+			"type": "aws_cloudfront_distribution",
+			"address": "aws_cloudfront_distribution.good",
+			"change": {"after": {"default_root_object": "index.html", "origin": [{"s3_origin_config": [{"origin_access_identity": "foo"}]}]}},
+		},
+		{
+			"type": "aws_cloudfront_distribution",
+			"address": "aws_cloudfront_distribution.bad",
+			"change": {"after": {"origin": [{"s3_origin_config": [{"origin_access_identity": "foo"}]}]}},
+		},
+	]}
+
+	r == {"CloudFront distribution 'aws_cloudfront_distribution.bad' is served by an S3 bucket and must set a default_root_object to avoid exposing the contents of the distribution."}
+}
