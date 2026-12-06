@@ -3,23 +3,44 @@ on:
   workflow_dispatch:
   pull_request:
 
-env: 
+permissions:
+  contents: read
+
+env:
   OPA_VERSION: "v1.23.0"
+  CONFTEST_VERSION: "0.71.1"
+
 jobs:
   lint-and-test:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v2 
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - name: Make bin folder
         run: |
           mkdir -p bin
-          echo "$GITHUB_WORKSPACE/bin" >> $GITHUB_PATH
-      - name: Install Opa
+          echo "$GITHUB_WORKSPACE/bin" >> "$GITHUB_PATH"
+
+      - name: Install OPA
         run: |
-          curl -L -o opa https://openpolicyagent.org/downloads/${OPA_VERSION}/opa_linux_amd64_static \
-          && chmod +x opa \
-          && mv opa bin/opa \
+          curl -fsSLO "https://openpolicyagent.org/downloads/${OPA_VERSION}/opa_linux_amd64_static"
+          curl -fsSLO "https://openpolicyagent.org/downloads/${OPA_VERSION}/opa_linux_amd64_static.sha256"
+          sha256sum --check --strict opa_linux_amd64_static.sha256
+          install -m 755 opa_linux_amd64_static bin/opa
+          rm opa_linux_amd64_static opa_linux_amd64_static.sha256
+
+      - name: Install Conftest
+        run: |
+          FILE="conftest_${CONFTEST_VERSION}_Linux_x86_64.tar.gz"
+          curl -fsSLO "https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}/${FILE}"
+          curl -fsSLO "https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}/checksums.txt"
+          grep " ${FILE}\$" checksums.txt | sha256sum --check --strict
+          tar -zxf "${FILE}" -C bin conftest
+          rm "${FILE}" checksums.txt
+
       - name: OPA Format
         run: |
           files=$(make fmt-ci)
@@ -28,5 +49,12 @@ jobs:
             echo "$files"
             exit 1
           fi
+
+      - name: OPA Check
+        run: make check
+
       - name: OPA Test aws_terraform rules
         run: make test
+
+      - name: Conftest plan check
+        run: make test-plan-ci

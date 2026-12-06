@@ -3,7 +3,6 @@
 ## Tools installed
 
 - [conftest](https://github.com/open-policy-agent/conftest)
-- [fregot](https://github.com/fugue/fregot)
 - [terraform](https://www.terraform.io/)
 - [Open Policy Agent (opa) cli](https://www.openpolicyagent.org/docs/latest/#running-opa)
 
@@ -50,4 +49,18 @@ Run the following command to run conftest against an example tf.plan:
 
 ```bash
   make test-plan
+```
+
+`test_inputs/test.json` intentionally contains resources that fail the checks, so `make test-plan` exits with an error. CI instead runs the following command, which compares the `FAIL`/`WARN` results against `test_inputs/expected_results.txt`:
+
+```bash
+  make test-plan-ci
+```
+
+If a policy change intentionally changes these results, regenerate the expected results with `make update-plan-expected` and review the diff.
+
+Run the following command to compile the policies in strict mode:
+
+```bash
+  make check
 ```
