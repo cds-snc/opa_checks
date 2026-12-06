@@ -1,8 +1,10 @@
 package tests
 
+import rego.v1
+
 import data.main as main
 
-test_scoped_service_principals {
+test_scoped_service_principals if {
 	r := main.warn_policy_documents_with_service_principals_and_no_account_conditions with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_iam_policy",
@@ -12,7 +14,7 @@ test_scoped_service_principals {
 	count(r) == 0
 }
 
-test_unscoped_service_principals {
+test_unscoped_service_principals if {
 	r := main.warn_policy_documents_with_service_principals_and_no_account_conditions with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_iam_policy",
@@ -23,7 +25,7 @@ test_unscoped_service_principals {
 	r[_] == "IAM policies with service principals and no account condition: [\"foo\"]"
 }
 
-test_unscoped_service_principals_sts_type {
+test_unscoped_service_principals_sts_type if {
 	r := main.warn_policy_documents_with_service_principals_and_no_account_conditions with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_iam_policy",
@@ -33,7 +35,7 @@ test_unscoped_service_principals_sts_type {
 	count(r) == 0
 }
 
-test_unscoped_service_principal_role_trust_policy {
+test_unscoped_service_principal_role_trust_policy if {
 	r := main.warn_policy_documents_with_service_principals_and_no_account_conditions with input as {"resource_changes": [
 		{
 			"address": "bucket",
@@ -51,7 +53,7 @@ test_unscoped_service_principal_role_trust_policy {
 	r[_] == "IAM policies with service principals and no account condition: [\"foo\"]"
 }
 
-test_assume_role_array_exempt {
+test_assume_role_array_exempt if {
 	r := main.warn_policy_documents_with_service_principals_and_no_account_conditions with input as {"resource_changes": [
 		{
 			"address": "bucket",
@@ -68,7 +70,7 @@ test_assume_role_array_exempt {
 	count(r) == 0
 }
 
-test_unscoped_service_principal_bucket_policy {
+test_unscoped_service_principal_bucket_policy if {
 	r := main.warn_policy_documents_with_service_principals_and_no_account_conditions with input as {"resource_changes": [
 		{
 			"address": "bucket",
@@ -86,7 +88,7 @@ test_unscoped_service_principal_bucket_policy {
 	r[_] == "IAM policies with service principals and no account condition: [\"foo\"]"
 }
 
-test_scoped_service_principal_bucket_policy_source_arn {
+test_scoped_service_principal_bucket_policy_source_arn if {
 	r := main.warn_policy_documents_with_service_principals_and_no_account_conditions with input as {"resource_changes": [
 		{
 			"address": "bucket",
@@ -103,7 +105,7 @@ test_scoped_service_principal_bucket_policy_source_arn {
 	count(r) == 0
 }
 
-test_scoped_service_principal_sns_string_equals {
+test_scoped_service_principal_sns_string_equals if {
 	r := main.warn_policy_documents_with_service_principals_and_no_account_conditions with input as {"resource_changes": [
 		{
 			"address": "bucket",
@@ -120,7 +122,7 @@ test_scoped_service_principal_sns_string_equals {
 	count(r) == 0
 }
 
-test_scoped_service_principal_kms_org_id {
+test_scoped_service_principal_kms_org_id if {
 	r := main.warn_policy_documents_with_service_principals_and_no_account_conditions with input as {"resource_changes": [
 		{
 			"address": "bucket",
@@ -137,7 +139,7 @@ test_scoped_service_principal_kms_org_id {
 	count(r) == 0
 }
 
-test_unscoped_service_principal_unrelated_condition {
+test_unscoped_service_principal_unrelated_condition if {
 	r := main.warn_policy_documents_with_service_principals_and_no_account_conditions with input as {"resource_changes": [
 		{
 			"address": "bucket",
@@ -155,7 +157,7 @@ test_unscoped_service_principal_unrelated_condition {
 	r[_] == "IAM policies with service principals and no account condition: [\"foo\"]"
 }
 
-test_service_principal_deny_statement {
+test_service_principal_deny_statement if {
 	r := main.warn_policy_documents_with_service_principals_and_no_account_conditions with input as {"resource_changes": [
 		{
 			"address": "bucket",

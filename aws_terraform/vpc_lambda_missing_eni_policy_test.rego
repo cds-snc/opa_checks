@@ -1,8 +1,10 @@
 package tests
 
+import rego.v1
+
 import data.main as main
 
-test_lambda_with_no_vpc {
+test_lambda_with_no_vpc if {
 	r := main.deny_vpc_lambdas_missing_eni_policy with input as {"configuration": {"root_module": {"resources": [{
 		"address": "foo",
 		"type": "aws_lambda_function",
@@ -15,7 +17,7 @@ test_lambda_with_no_vpc {
 	count(r) == 0
 }
 
-test_lambda_with_vpc_and_eni_policy {
+test_lambda_with_vpc_and_eni_policy if {
 	r := main.deny_vpc_lambdas_missing_eni_policy with input as {"configuration": {"root_module": {"resources": [
 		{
 			"address": "bar",
@@ -47,7 +49,7 @@ test_lambda_with_vpc_and_eni_policy {
 	count(r) == 0
 }
 
-test_lambda_with_vpc_and_missing_eni_policy {
+test_lambda_with_vpc_and_missing_eni_policy if {
 	r := main.deny_vpc_lambdas_missing_eni_policy with input as {"configuration": {"root_module": {"resources": [{
 		"address": "foo",
 		"type": "aws_lambda_function",

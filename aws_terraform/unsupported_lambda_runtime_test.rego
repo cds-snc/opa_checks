@@ -1,8 +1,10 @@
 package tests
 
+import rego.v1
+
 import data.main as main
 
-test_valid_runtime {
+test_valid_runtime if {
 	r := main.deny_invalid_runtime with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_lambda_function",
@@ -12,7 +14,7 @@ test_valid_runtime {
 	count(r) == 0
 }
 
-test_invalid_runtime {
+test_invalid_runtime if {
 	r := main.deny_invalid_runtime with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_lambda_function",
@@ -23,7 +25,7 @@ test_invalid_runtime {
 	count(r) == 1
 }
 
-test_container_runtime {
+test_container_runtime if {
 	r := main.deny_invalid_runtime with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_lambda_function",
@@ -33,7 +35,7 @@ test_container_runtime {
 	count(r) == 0
 }
 
-test_newly_supported_runtimes {
+test_newly_supported_runtimes if {
 	r := main.deny_invalid_runtime with input as {"resource_changes": [
 		{
 			"address": "ruby",
@@ -50,7 +52,7 @@ test_newly_supported_runtimes {
 	count(r) == 0
 }
 
-test_deprecated_runtimes {
+test_deprecated_runtimes if {
 	r := main.deny_invalid_runtime with input as {"resource_changes": [
 		{
 			"address": "go",

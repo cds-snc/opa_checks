@@ -1,9 +1,11 @@
 package tests
 
+import rego.v1
+
 import data.main as main
 
 # Customer managed key -> no violation
-test_sns_topic_customer_managed_key {
+test_sns_topic_customer_managed_key if {
 	r := main.deny_sns_topic_unencrypted with input as {"resource_changes": [{
 		"type": "aws_sns_topic",
 		"address": "aws_sns_topic.example",
@@ -14,7 +16,7 @@ test_sns_topic_customer_managed_key {
 }
 
 # AWS managed key -> no violation
-test_sns_topic_aws_managed_key {
+test_sns_topic_aws_managed_key if {
 	r := main.deny_sns_topic_unencrypted with input as {"resource_changes": [{
 		"type": "aws_sns_topic",
 		"address": "aws_sns_topic.example",
@@ -25,7 +27,7 @@ test_sns_topic_aws_managed_key {
 }
 
 # Key created in the same plan (unknown until apply) -> no violation
-test_sns_topic_key_known_after_apply {
+test_sns_topic_key_known_after_apply if {
 	r := main.deny_sns_topic_unencrypted with input as {"resource_changes": [{
 		"type": "aws_sns_topic",
 		"address": "aws_sns_topic.example",
@@ -39,7 +41,7 @@ test_sns_topic_key_known_after_apply {
 }
 
 # No kms_master_key_id -> violation
-test_sns_topic_missing_key {
+test_sns_topic_missing_key if {
 	r := main.deny_sns_topic_unencrypted with input as {"resource_changes": [{
 		"type": "aws_sns_topic",
 		"address": "aws_sns_topic.example",
@@ -51,7 +53,7 @@ test_sns_topic_missing_key {
 }
 
 # Null kms_master_key_id -> violation
-test_sns_topic_null_key {
+test_sns_topic_null_key if {
 	r := main.deny_sns_topic_unencrypted with input as {"resource_changes": [{
 		"type": "aws_sns_topic",
 		"address": "aws_sns_topic.example",
@@ -62,7 +64,7 @@ test_sns_topic_null_key {
 }
 
 # Empty kms_master_key_id -> violation
-test_sns_topic_empty_key {
+test_sns_topic_empty_key if {
 	r := main.deny_sns_topic_unencrypted with input as {"resource_changes": [{
 		"type": "aws_sns_topic",
 		"address": "aws_sns_topic.example",
@@ -73,7 +75,7 @@ test_sns_topic_empty_key {
 }
 
 # Other resource types are ignored
-test_non_sns_resource_ignored {
+test_non_sns_resource_ignored if {
 	r := main.deny_sns_topic_unencrypted with input as {"resource_changes": [{
 		"type": "aws_sqs_queue",
 		"address": "aws_sqs_queue.example",
@@ -84,7 +86,7 @@ test_non_sns_resource_ignored {
 }
 
 # Topic being destroyed (after is null) -> no violation
-test_sns_topic_being_deleted {
+test_sns_topic_being_deleted if {
 	r := main.deny_sns_topic_unencrypted with input as {"resource_changes": [{
 		"type": "aws_sns_topic",
 		"address": "aws_sns_topic.example",
@@ -100,7 +102,7 @@ test_sns_topic_being_deleted {
 }
 
 # Only the unencrypted topic is reported when several are present
-test_sns_topic_mixed {
+test_sns_topic_mixed if {
 	r := main.deny_sns_topic_unencrypted with input as {"resource_changes": [
 		{
 			"type": "aws_sns_topic",

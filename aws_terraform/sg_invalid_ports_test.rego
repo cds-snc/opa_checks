@@ -1,8 +1,10 @@
 package tests
 
+import rego.v1
+
 import data.main as main
 
-test_bad_ports_on_protocol {
+test_bad_ports_on_protocol if {
 	r := main.deny_sg_has_invalid_ports with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_security_group",
@@ -24,7 +26,7 @@ test_bad_ports_on_protocol {
 	r[_] == "Security group has invalid ports for protocol: [\"foo\"]"
 }
 
-test_good_ports_on_protocol {
+test_good_ports_on_protocol if {
 	r := main.deny_sg_has_invalid_ports with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_security_group",
@@ -45,7 +47,7 @@ test_good_ports_on_protocol {
 	count(r) == 0
 }
 
-test_tcp_on_protocol {
+test_tcp_on_protocol if {
 	r := main.deny_sg_has_invalid_ports with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_security_group",
@@ -66,7 +68,7 @@ test_tcp_on_protocol {
 	count(r) == 0
 }
 
-test_protocol_and_ports_on_different_rules {
+test_protocol_and_ports_on_different_rules if {
 	r := main.deny_sg_has_invalid_ports with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_security_group",
@@ -87,7 +89,7 @@ test_protocol_and_ports_on_different_rules {
 	count(r) == 0
 }
 
-test_bad_ports_ingress_only {
+test_bad_ports_ingress_only if {
 	r := main.deny_sg_has_invalid_ports with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_security_group",
@@ -102,7 +104,7 @@ test_bad_ports_ingress_only {
 	r[_] == "Security group has invalid ports for protocol: [\"foo\"]"
 }
 
-test_bad_ports_egress_only {
+test_bad_ports_egress_only if {
 	r := main.deny_sg_has_invalid_ports with input as {"resource_changes": [
 		{
 			"address": "bucket",

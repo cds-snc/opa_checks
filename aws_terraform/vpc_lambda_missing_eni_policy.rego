@@ -1,6 +1,8 @@
 package main
 
-vpc_lambdas_missing_eni_policy[r] = resources {
+import rego.v1
+
+vpc_lambdas_missing_eni_policy[r] := resources if {
 	configurations := input.configuration.root_module.resources[r]
 	resources := [resource |
 		resource := configurations.address
@@ -11,7 +13,7 @@ vpc_lambdas_missing_eni_policy[r] = resources {
 	]
 }
 
-has_eni_policy_in_role(original, role_references) {
+has_eni_policy_in_role(original, role_references) if {
 	[_, reference] := role_references
 	configurations := input.configuration.root_module.resources[r]
 	resources := [resource |
@@ -24,7 +26,7 @@ has_eni_policy_in_role(original, role_references) {
 	count(resources) == 1
 }
 
-deny_vpc_lambdas_missing_eni_policy[msg] {
+deny_vpc_lambdas_missing_eni_policy contains msg if {
 	resources := vpc_lambdas_missing_eni_policy[_]
 	resources != []
 	msg := sprintf("Lambda attached to VPC is missing ENI policy: %v", [resources])

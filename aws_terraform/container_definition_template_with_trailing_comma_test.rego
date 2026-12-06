@@ -1,8 +1,10 @@
 package tests
 
+import rego.v1
+
 import data.main as main
 
-test_no_trailing_commas_in_container_definition {
+test_no_trailing_commas_in_container_definition if {
 	r := main.deny_container_definition_template_with_trailing_comma with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_ecs_task_definition",
@@ -12,7 +14,7 @@ test_no_trailing_commas_in_container_definition {
 	count(r) == 0
 }
 
-test_trailing_commas_after_curl_bracket_in_container_definition {
+test_trailing_commas_after_curl_bracket_in_container_definition if {
 	r := main.deny_container_definition_template_with_trailing_comma with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_ecs_task_definition",
@@ -23,7 +25,7 @@ test_trailing_commas_after_curl_bracket_in_container_definition {
 	r[_] == "Container definition contains trailing commas: [\"foo\"]"
 }
 
-test_trailing_commas_after_square_bracket_in_container_definition {
+test_trailing_commas_after_square_bracket_in_container_definition if {
 	r := main.deny_container_definition_template_with_trailing_comma with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_ecs_task_definition",
@@ -34,7 +36,7 @@ test_trailing_commas_after_square_bracket_in_container_definition {
 	r[_] == "Container definition contains trailing commas: [\"foo\"]"
 }
 
-test_trailing_commas_after_quote_in_container_definition {
+test_trailing_commas_after_quote_in_container_definition if {
 	r := main.deny_container_definition_template_with_trailing_comma with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_ecs_task_definition",
@@ -45,7 +47,7 @@ test_trailing_commas_after_quote_in_container_definition {
 	r[_] == "Container definition contains trailing commas: [\"foo\"]"
 }
 
-test_multiple_trailing_commas_in_container_definition {
+test_multiple_trailing_commas_in_container_definition if {
 	r := main.deny_container_definition_template_with_trailing_comma with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_ecs_task_definition",

@@ -1,8 +1,10 @@
 package tests
 
+import rego.v1
+
 import data.main as main
 
-test_no_spaces_in_container_definition_name {
+test_no_spaces_in_container_definition_name if {
 	r := main.deny_container_definition_name_with_spaces with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_ecs_task_definition",
@@ -12,7 +14,7 @@ test_no_spaces_in_container_definition_name {
 	count(r) == 0
 }
 
-test_spaces_in_container_definition_name {
+test_spaces_in_container_definition_name if {
 	r := main.deny_container_definition_name_with_spaces with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_ecs_task_definition",
@@ -23,7 +25,7 @@ test_spaces_in_container_definition_name {
 	r[_] == "Container definition contains spaces: [\"foo\"]"
 }
 
-test_multiple_spaces_in_container_definition_name {
+test_multiple_spaces_in_container_definition_name if {
 	r := main.deny_container_definition_name_with_spaces with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_ecs_task_definition",
@@ -34,7 +36,7 @@ test_multiple_spaces_in_container_definition_name {
 	r[_] == "Container definition contains spaces: [\"foo\"]"
 }
 
-test_empty_spaces_in_container_definition_name {
+test_empty_spaces_in_container_definition_name if {
 	r := main.deny_container_definition_name_with_spaces with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_ecs_task_definition",
@@ -45,7 +47,7 @@ test_empty_spaces_in_container_definition_name {
 	r[_] == "Container definition contains spaces: [\"foo\"]"
 }
 
-test_multiple_container_definition_name {
+test_multiple_container_definition_name if {
 	r := main.deny_container_definition_name_with_spaces with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_ecs_task_definition",

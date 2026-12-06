@@ -1,9 +1,11 @@
 package main
 
+import rego.v1
+
 import input as tfplan
 
 # Violation message
-deny_cloudfront_response_page_path_starts_without_slash[msg] {
+deny_cloudfront_response_page_path_starts_without_slash contains msg if {
 	resource := tfplan.resource_changes[_]
 	resource.type == "aws_cloudfront_distribution"
 	custom_error_response := resource.change.after.custom_error_response[_]

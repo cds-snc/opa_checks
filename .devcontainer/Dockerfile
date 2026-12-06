@@ -20,7 +20,7 @@ RUN curl -L -o opa "https://openpolicyagent.org/downloads/${OPA_VERSION}/opa_lin
 ARG CONFTEST_VERSION
 RUN wget "https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}/conftest_${CONFTEST_VERSION}_Linux_x86_64.tar.gz" \
   && wget "https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}/checksums.txt" \
-  && grep 'Linux_x86_64.tar.gz' < checksums.txt | sha256sum --check  --status \
+  && grep 'Linux_x86_64.tar.gz$' < checksums.txt | sha256sum --check  --status \
   && tar -zxvf "conftest_${CONFTEST_VERSION}_Linux_x86_64.tar.gz" conftest \
   && mv conftest /usr/local/bin \
   && rm "conftest_${CONFTEST_VERSION}_Linux_x86_64.tar.gz" checksums.txt

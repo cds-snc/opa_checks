@@ -1,8 +1,10 @@
 package tests
 
+import rego.v1
+
 import data.main as main
 
-test_database_uses_reserved_name {
+test_database_uses_reserved_name if {
 	r := main.deny_postgres_name with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_rds_cluster",
@@ -13,7 +15,7 @@ test_database_uses_reserved_name {
 	count(r) == 1
 }
 
-test_database_has_valid_name {
+test_database_has_valid_name if {
 	r := main.deny_postgres_name with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_rds_cluster",
@@ -23,7 +25,7 @@ test_database_has_valid_name {
 	count(r) == 0
 }
 
-test_passes_with_no_database {
+test_passes_with_no_database if {
 	r := main.deny_postgres_name with input as {}
 	count(r) == 0
 }

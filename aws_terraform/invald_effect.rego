@@ -1,11 +1,13 @@
 package main
 
-valid_effects = {
+import rego.v1
+
+valid_effects := {
 	"Allow",
 	"Deny",
 }
 
-policy_documents_with_invalid_names[r] = resources {
+policy_documents_with_invalid_names[r] := resources if {
 	changes := input.resource_changes[r]
 	resources := [resource |
 		resource := changes.address
@@ -19,7 +21,7 @@ policy_documents_with_invalid_names[r] = resources {
 	]
 }
 
-deny_invalid_effect[msg] {
+deny_invalid_effect contains msg if {
 	resources := policy_documents_with_invalid_names[_]
 	resources != []
 	msg := sprintf("Policy document has invalid effect: %v", [resources])

@@ -1,8 +1,10 @@
 package tests
 
+import rego.v1
+
 import data.main as main
 
-test_username_not_reserved {
+test_username_not_reserved if {
 	r := main.deny_postgres_main_username_reserved with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_rds_cluster",
@@ -12,7 +14,7 @@ test_username_not_reserved {
 	count(r) == 0
 }
 
-test_username_reserved {
+test_username_reserved if {
 	r := main.deny_postgres_main_username_reserved with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_rds_cluster",
@@ -23,7 +25,7 @@ test_username_reserved {
 	r[_] == "Postgresql main username cannot be reserved word: [\"foo\"]"
 }
 
-test_username_long {
+test_username_long if {
 	r := main.deny_postgres_main_username_too_long with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_rds_cluster",
@@ -34,7 +36,7 @@ test_username_long {
 	r[_] == "Postgresql main username > 63 characters: [\"foo\"]"
 }
 
-test_username_valid_length {
+test_username_valid_length if {
 	r := main.deny_postgres_main_username_too_long with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_rds_cluster",
@@ -44,7 +46,7 @@ test_username_valid_length {
 	count(r) == 0
 }
 
-test_username_invalid_start {
+test_username_invalid_start if {
 	r := main.deny_postgres_main_username_alpha with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_rds_cluster",
@@ -55,7 +57,7 @@ test_username_invalid_start {
 	r[_] == "Postgresql main username must start with a letter: [\"foo\"]"
 }
 
-test_username_valid_start {
+test_username_valid_start if {
 	r := main.deny_postgres_main_username_alpha with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_rds_cluster",
@@ -65,7 +67,7 @@ test_username_valid_start {
 	count(r) == 0
 }
 
-test_username_invalid_start_ignores_other_resources {
+test_username_invalid_start_ignores_other_resources if {
 	r := main.deny_postgres_main_username_alpha with input as {"resource_changes": [
 		{
 			"address": "foo",
@@ -87,7 +89,7 @@ test_username_invalid_start_ignores_other_resources {
 	count(r) == 0
 }
 
-test_username_invalid_start_mixed_resources {
+test_username_invalid_start_mixed_resources if {
 	r := main.deny_postgres_main_username_alpha with input as {"resource_changes": [
 		{
 			"address": "foo",

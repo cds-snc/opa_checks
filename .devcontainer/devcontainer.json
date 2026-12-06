@@ -8,8 +8,8 @@
 		"args": {
 			"VARIANT": "bullseye",
 			"FREGOT_VERSION": "v0.13.4",
-			"OPA_VERSION": "v0.38.0",
-			"CONFTEST_VERSION": "0.27.0",
+			"OPA_VERSION": "v1.23.0",
+			"CONFTEST_VERSION": "0.71.1",
 			"TERRAFORM_VERSION": "1.5.7"
 		}
 	},

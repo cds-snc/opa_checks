@@ -1,9 +1,11 @@
 package tests
 
+import rego.v1
+
 import data.main as main
 
 # S3-backed distribution with a default_root_object set -> no violation
-test_s3_origin_with_default_root_object {
+test_s3_origin_with_default_root_object if {
 	r := main.deny_cloudfront_s3_missing_default_root_object with input as {"resource_changes": [{
 		"type": "aws_cloudfront_distribution",
 		"address": "aws_cloudfront_distribution.example",
@@ -17,7 +19,7 @@ test_s3_origin_with_default_root_object {
 }
 
 # S3-backed distribution missing default_root_object -> violation
-test_s3_origin_missing_default_root_object {
+test_s3_origin_missing_default_root_object if {
 	r := main.deny_cloudfront_s3_missing_default_root_object with input as {"resource_changes": [{
 		"type": "aws_cloudfront_distribution",
 		"address": "aws_cloudfront_distribution.example",
@@ -29,7 +31,7 @@ test_s3_origin_missing_default_root_object {
 }
 
 # S3-backed distribution with an empty default_root_object -> violation
-test_s3_origin_empty_default_root_object {
+test_s3_origin_empty_default_root_object if {
 	r := main.deny_cloudfront_s3_missing_default_root_object with input as {"resource_changes": [{
 		"type": "aws_cloudfront_distribution",
 		"address": "aws_cloudfront_distribution.example",
@@ -43,7 +45,7 @@ test_s3_origin_empty_default_root_object {
 }
 
 # Distribution served by a custom origin (e.g. load balancer) missing default_root_object -> no violation
-test_custom_origin_missing_default_root_object {
+test_custom_origin_missing_default_root_object if {
 	r := main.deny_cloudfront_s3_missing_default_root_object with input as {"resource_changes": [{
 		"type": "aws_cloudfront_distribution",
 		"address": "aws_cloudfront_distribution.example",
@@ -54,7 +56,7 @@ test_custom_origin_missing_default_root_object {
 }
 
 # Distribution fronting a Lambda function URL (custom origin) missing default_root_object -> no violation
-test_lambda_origin_missing_default_root_object {
+test_lambda_origin_missing_default_root_object if {
 	r := main.deny_cloudfront_s3_missing_default_root_object with input as {"resource_changes": [{
 		"type": "aws_cloudfront_distribution",
 		"address": "aws_cloudfront_distribution.example",
@@ -69,7 +71,7 @@ test_lambda_origin_missing_default_root_object {
 }
 
 # S3 origin using Origin Access Control (no s3_origin_config) missing default_root_object -> violation
-test_s3_oac_origin_missing_default_root_object {
+test_s3_oac_origin_missing_default_root_object if {
 	r := main.deny_cloudfront_s3_missing_default_root_object with input as {"resource_changes": [{
 		"type": "aws_cloudfront_distribution",
 		"address": "aws_cloudfront_distribution.example",
@@ -84,7 +86,7 @@ test_s3_oac_origin_missing_default_root_object {
 }
 
 # Lambda function URL origin using Origin Access Control -> no violation
-test_lambda_oac_origin_missing_default_root_object {
+test_lambda_oac_origin_missing_default_root_object if {
 	r := main.deny_cloudfront_s3_missing_default_root_object with input as {"resource_changes": [{
 		"type": "aws_cloudfront_distribution",
 		"address": "aws_cloudfront_distribution.example",
@@ -100,7 +102,7 @@ test_lambda_oac_origin_missing_default_root_object {
 }
 
 # Origin domain is an S3 REST endpoint missing default_root_object -> violation
-test_s3_domain_origin_missing_default_root_object {
+test_s3_domain_origin_missing_default_root_object if {
 	r := main.deny_cloudfront_s3_missing_default_root_object with input as {"resource_changes": [{
 		"type": "aws_cloudfront_distribution",
 		"address": "aws_cloudfront_distribution.example",
@@ -121,7 +123,7 @@ test_s3_domain_origin_missing_default_root_object {
 }
 
 # Origin domain is an S3 website endpoint missing default_root_object -> no violation
-test_s3_website_origin_missing_default_root_object {
+test_s3_website_origin_missing_default_root_object if {
 	r := main.deny_cloudfront_s3_missing_default_root_object with input as {"resource_changes": [{
 		"type": "aws_cloudfront_distribution",
 		"address": "aws_cloudfront_distribution.example",

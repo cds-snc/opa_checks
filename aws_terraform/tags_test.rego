@@ -1,8 +1,10 @@
 package tests
 
+import rego.v1
+
 import data.main as main
 
-test_has_common_tags {
+test_has_common_tags if {
 	r := main.warn_tags with input as {"resource_changes": [{
 		"address": "foo",
 		"change": {"after": {"tags": {
@@ -14,7 +16,7 @@ test_has_common_tags {
 	count(r) == 0
 }
 
-test_missing_common_tags {
+test_missing_common_tags if {
 	r := main.warn_tags with input as {"resource_changes": [{
 		"address": "foo",
 		"change": {"after": {"tags": null}},
@@ -24,7 +26,7 @@ test_missing_common_tags {
 	r[_] == "Missing Common Tags: [\"foo\"]"
 }
 
-test_missing_CostCentre_tag {
+test_missing_CostCentre_tag if {
 	r := main.warn_tags with input as {"resource_changes": [{
 		"address": "foo",
 		"change": {"after": {"tags": {"Terraform": "true"}}},
@@ -34,7 +36,7 @@ test_missing_CostCentre_tag {
 	r[_] == "Missing Common Tags: [\"foo\"]"
 }
 
-test_missing_Terraform_tag {
+test_missing_Terraform_tag if {
 	r := main.warn_tags with input as {"resource_changes": [{
 		"address": "foo",
 		"change": {"after": {"tags": {"CostCentre": "foo"}}},

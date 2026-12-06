@@ -1,8 +1,10 @@
 package tests
 
+import rego.v1
+
 import data.main as main
 
-test_missing_uri_on_aws_proxy {
+test_missing_uri_on_aws_proxy if {
 	r := main.deny_api_gateway_integration_uri with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_api_gateway_integration",
@@ -16,7 +18,7 @@ test_missing_uri_on_aws_proxy {
 	r[_] == "API gateway integration has invalid uri: [\"foo\"]"
 }
 
-test_malformed_uri_on_aws_proxy {
+test_malformed_uri_on_aws_proxy if {
 	r := main.deny_api_gateway_integration_uri with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_api_gateway_integration",
@@ -30,7 +32,7 @@ test_malformed_uri_on_aws_proxy {
 	r[_] == "API gateway integration has invalid uri: [\"foo\"]"
 }
 
-test_correct_uri_on_aws_proxy {
+test_correct_uri_on_aws_proxy if {
 	r := main.deny_api_gateway_integration_uri with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_api_gateway_integration",
@@ -43,7 +45,7 @@ test_correct_uri_on_aws_proxy {
 	count(r) == 0
 }
 
-test_missing_uri_on_http_proxy {
+test_missing_uri_on_http_proxy if {
 	r := main.deny_api_gateway_integration_uri with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_api_gateway_integration",
@@ -57,7 +59,7 @@ test_missing_uri_on_http_proxy {
 	r[_] == "API gateway integration has invalid uri: [\"foo\"]"
 }
 
-test_malformed_uri_on_http_proxy {
+test_malformed_uri_on_http_proxy if {
 	r := main.deny_api_gateway_integration_uri with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_api_gateway_integration",
@@ -71,7 +73,7 @@ test_malformed_uri_on_http_proxy {
 	r[_] == "API gateway integration has invalid uri: [\"foo\"]"
 }
 
-test_correct_uri_on_http_proxy {
+test_correct_uri_on_http_proxy if {
 	r := main.deny_api_gateway_integration_uri with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_api_gateway_integration",
@@ -84,7 +86,7 @@ test_correct_uri_on_http_proxy {
 	count(r) == 0
 }
 
-test_unknown_uri_on_aws_proxy {
+test_unknown_uri_on_aws_proxy if {
 	r := main.deny_api_gateway_integration_uri with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_api_gateway_integration",
@@ -97,7 +99,7 @@ test_unknown_uri_on_aws_proxy {
 	count(r) == 0
 }
 
-test_unknown_uri_on_http_proxy {
+test_unknown_uri_on_http_proxy if {
 	r := main.deny_api_gateway_integration_uri with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_api_gateway_integration",

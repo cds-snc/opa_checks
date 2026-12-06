@@ -1,20 +1,22 @@
 package main
 
+import rego.v1
+
 import input as tfplan
 
 # Any KMS key (customer managed or the AWS managed alias/aws/sns) satisfies the check.
 # A key created in the same plan is unknown until apply, so it is treated as set.
-sns_topic_encrypted(resource) {
+sns_topic_encrypted(resource) if {
 	key := object.get(resource.change.after, "kms_master_key_id", "")
 	key != null
 	key != ""
 }
 
-sns_topic_encrypted(resource) {
+sns_topic_encrypted(resource) if {
 	resource.change.after_unknown.kms_master_key_id == true
 }
 
-deny_sns_topic_unencrypted[msg] {
+deny_sns_topic_unencrypted contains msg if {
 	resource := tfplan.resource_changes[_]
 	resource.type == "aws_sns_topic"
 

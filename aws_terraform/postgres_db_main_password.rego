@@ -1,6 +1,8 @@
 package main
 
-main_password_invalid_chars[r] = resources {
+import rego.v1
+
+main_password_invalid_chars[r] := resources if {
 	changes := input.resource_changes[r]
 	resources := [address |
 		address := changes.address
@@ -9,13 +11,13 @@ main_password_invalid_chars[r] = resources {
 	]
 }
 
-deny_postgres_main_password_invalid_chars[msg] {
+deny_postgres_main_password_invalid_chars contains msg if {
 	address := main_password_invalid_chars[_]
 	address != []
 	msg := sprintf("Postgresql main password must not contain / @ or \": %v", [address])
 }
 
-main_password_too_short[r] = resources {
+main_password_too_short[r] := resources if {
 	changes := input.resource_changes[r]
 	resources := [address |
 		address := changes.address
@@ -26,13 +28,13 @@ main_password_too_short[r] = resources {
 	]
 }
 
-deny_postgres_main_password_too_short[msg] {
+deny_postgres_main_password_too_short contains msg if {
 	address := main_password_too_short[_]
 	address != []
 	msg := sprintf("Postgresql main password > 8 characters: %v", [address])
 }
 
-main_password_reserved_words[r] = resources {
+main_password_reserved_words[r] := resources if {
 	changes := input.resource_changes[r]
 	resources := [address |
 		address := changes.address
@@ -41,7 +43,7 @@ main_password_reserved_words[r] = resources {
 	]
 }
 
-deny_postgres_main_password_reserved[msg] {
+deny_postgres_main_password_reserved contains msg if {
 	address := main_password_reserved_words[_]
 	address != []
 	msg := sprintf("Postgresql main password cannot be reserved word: %v", [address])

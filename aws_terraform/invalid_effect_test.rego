@@ -1,8 +1,10 @@
 package tests
 
+import rego.v1
+
 import data.main as main
 
-test_valid_effect_deny {
+test_valid_effect_deny if {
 	r := main.deny_invalid_effect with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_iam_policy_document",
@@ -12,7 +14,7 @@ test_valid_effect_deny {
 	count(r) == 0
 }
 
-test_valid_effect_allow {
+test_valid_effect_allow if {
 	r := main.deny_invalid_effect with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_iam_policy_document",
@@ -22,7 +24,7 @@ test_valid_effect_allow {
 	count(r) == 0
 }
 
-test_invalid_effect {
+test_invalid_effect if {
 	r := main.deny_invalid_effect with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_iam_policy_document",
@@ -33,7 +35,7 @@ test_invalid_effect {
 	count(r) == 1
 }
 
-test_invalid_effect_in_later_statement {
+test_invalid_effect_in_later_statement if {
 	r := main.deny_invalid_effect with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_iam_policy_document",
@@ -44,7 +46,7 @@ test_invalid_effect_in_later_statement {
 	count(r) == 1
 }
 
-test_invalid_effect_resource_not_first {
+test_invalid_effect_resource_not_first if {
 	r := main.deny_invalid_effect with input as {"resource_changes": [
 		{
 			"address": "bucket",

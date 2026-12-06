@@ -1,8 +1,10 @@
 package main
 
+import rego.v1
+
 # Runtimes listed as supported (not deprecated) at
 # https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtimes.html
-valid_runtimes = {
+valid_runtimes := {
 	"dotnet10",
 	"java8.al2",
 	"java8.al2023",
@@ -26,7 +28,7 @@ valid_runtimes = {
 	"ruby4.0",
 }
 
-lambdas_with_invalid_runtimes[r] = resources {
+lambdas_with_invalid_runtimes[r] := resources if {
 	changes := input.resource_changes[r]
 	resources := [resource |
 		resource := changes.address
@@ -36,7 +38,7 @@ lambdas_with_invalid_runtimes[r] = resources {
 	]
 }
 
-deny_invalid_runtime[msg] {
+deny_invalid_runtime contains msg if {
 	resources := lambdas_with_invalid_runtimes[_]
 	resources != []
 	msg := sprintf("Lambda function has invalid runtime: %v", [resources])
