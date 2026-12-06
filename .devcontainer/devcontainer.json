@@ -5,11 +5,9 @@
 	"build": {
 		"dockerfile": "Dockerfile",
 		// Update 'VARIANT' to pick a Debian version: trixie, bookworm
+		// Tool versions and checksums are pinned together in the Dockerfile.
 		"args": {
-			"VARIANT": "trixie",
-			"OPA_VERSION": "v1.23.0",
-			"CONFTEST_VERSION": "0.71.1",
-			"TERRAFORM_VERSION": "1.5.7"
+			"VARIANT": "trixie"
 		}
 	},
 	"containerEnv": {

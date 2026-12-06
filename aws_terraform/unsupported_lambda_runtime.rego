@@ -28,11 +28,16 @@ valid_runtimes := {
 	"ruby4.0",
 }
 
+# Existing functions that are not being changed (no-op, read or delete) are not
+# checked, so a runtime deprecation does not fail every plan.
+lambda_runtime_checked_actions := {"create", "update"}
+
 lambdas_with_invalid_runtimes[r] := resources if {
 	changes := input.resource_changes[r]
 	resources := [resource |
 		resource := changes.address
 		changes.type == "aws_lambda_function"
+		lambda_runtime_checked_actions[changes.change.actions[_]]
 		changes.change.after.package_type == "Zip"
 		not valid_runtimes[changes.change.after.runtime]
 	]

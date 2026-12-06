@@ -63,3 +63,13 @@ test_invalid_effect_resource_not_first if {
 	r[_] == "Policy document has invalid effect: [\"foo\"]"
 	count(r) == 1
 }
+
+test_null_effect_is_ignored if {
+	r := main.deny_invalid_effect with input as {"resource_changes": [{
+		"address": "foo",
+		"type": "aws_iam_policy_document",
+		"change": {"after": {"statement": [{"effect": null}, {"effect": "Allow"}]}},
+	}]}
+
+	count(r) == 0
+}

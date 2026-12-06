@@ -30,7 +30,11 @@ service_principal_account_condition_keys := {
 	"aws:sourceowner",
 }
 
+# sts:AssumeRole is exempt, alone or with the session actions that trust policies
+# such as EKS Pod Identity grant alongside it.
 service_principal_exempt_actions := {"sts:assumerole"}
+
+service_principal_companion_actions := {"sts:tagsession", "sts:setsourceidentity"}
 
 policy_statements(policy) := statements if {
 	is_array(policy.Statement)
@@ -53,19 +57,28 @@ statement_actions(statement) := actions if {
 }
 
 statement_only_exempt_actions(statement) if {
-	actions := statement_actions(statement)
-	count(actions) > 0
-	non_exempt := [action |
-		action := actions[_]
-		not service_principal_exempt_actions[lower(action)]
-	]
-
-	count(non_exempt) == 0
+	actions := {lower(action) | some action in statement_actions(statement)}
+	count(actions & service_principal_exempt_actions) > 0
+	count(actions - (service_principal_exempt_actions | service_principal_companion_actions)) == 0
 }
 
+# Negated operators (StringNotEquals, ArnNotLike, ...) and Null match requests
+# from other accounts, so they don't scope the principal.
 statement_scoped_to_account(statement) if {
-	statement.Condition[_][key]
+	some operator, conditions in statement.Condition
+	not condition_operator_not_scoping(operator)
+	some key, _ in conditions
 	service_principal_account_condition_keys[lower(key)]
+}
+
+condition_operator_not_scoping(operator) if {
+	base := regex.replace(lower(operator), `^for(any|all)values?:`, "")
+	contains(base, "not")
+}
+
+condition_operator_not_scoping(operator) if {
+	base := regex.replace(lower(operator), `^for(any|all)values?:`, "")
+	base == "null"
 }
 
 unscoped_service_principal_statement(statement) if {

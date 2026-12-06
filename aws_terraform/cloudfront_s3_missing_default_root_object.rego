@@ -29,12 +29,41 @@ cloudfront_origin_has_custom_config(origin) if {
 	count(origin.custom_origin_config) > 0
 }
 
-# Deny CloudFront distributions backed by an S3 bucket that do not set a default_root_object.
+# Origins that serve the distribution root through the default cache behaviour:
+# the target origin, or the members of the target origin group.
+cloudfront_default_origins(distribution) := {origin |
+	target := distribution.default_cache_behavior[0].target_origin_id
+	some origin in distribution.origin
+	cloudfront_origin_targeted(distribution, origin.origin_id, target)
+}
+
+cloudfront_origin_targeted(_, origin_id, target) if origin_id == target
+
+cloudfront_origin_targeted(distribution, origin_id, target) if {
+	some group in distribution.origin_group
+	group.origin_id == target
+	some member in group.member
+	member.origin_id == origin_id
+}
+
+# If the target origin can't be resolved, a distribution with a single origin
+# can only be serving that origin.
+cloudfront_root_origins(distribution) := origins if {
+	origins := cloudfront_default_origins(distribution)
+	count(origins) > 0
+} else := origins if {
+	count(distribution.origin) == 1
+	origins := {origin | some origin in distribution.origin}
+} else := set()
+
+# Deny CloudFront distributions whose default cache behaviour is served by an S3
+# bucket and that do not set a default_root_object.
 deny_cloudfront_s3_missing_default_root_object contains msg if {
 	resource := tfplan.resource_changes[_]
 	resource.type == "aws_cloudfront_distribution"
 
-	cloudfront_origin_is_s3(resource.change.after.origin[_])
+	some origin in cloudfront_root_origins(resource.change.after)
+	cloudfront_origin_is_s3(origin)
 
 	# default_root_object is missing or empty
 	root_object := object.get(resource.change.after, "default_root_object", "")

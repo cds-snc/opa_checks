@@ -40,7 +40,7 @@ test_lambda_with_vpc_and_eni_policy if {
 				]},
 				"vpc_config": [{
 					"security_group_ids": {"constant_value": []},
-					"subnet_ids": {"constant_value": []},
+					"subnet_ids": {"constant_value": ["subnet-123"]},
 				}],
 			},
 		},
@@ -60,7 +60,7 @@ test_lambda_with_vpc_and_missing_eni_policy if {
 			]},
 			"vpc_config": [{
 				"security_group_ids": {"constant_value": []},
-				"subnet_ids": {"constant_value": []},
+				"subnet_ids": {"constant_value": ["subnet-123"]},
 			}],
 		},
 	}]}}}
@@ -74,7 +74,7 @@ eni_test_lambda := {
 	"type": "aws_lambda_function",
 	"expressions": {
 		"role": {"references": ["aws_iam_role.lambda.arn", "aws_iam_role.lambda"]},
-		"vpc_config": [{"subnet_ids": {"constant_value": []}}],
+		"vpc_config": [{"subnet_ids": {"constant_value": ["subnet-123"]}}],
 	},
 }
 
@@ -277,4 +277,154 @@ test_lambda_role_from_variable_is_not_denied if {
 	r := eni_test_deny([lambda])
 
 	count(r) == 0
+}
+
+eni_test_lambda_role_refs(refs) := json.patch(eni_test_lambda, [{"op": "replace", "path": "/expressions/role/references", "value": refs}])
+
+eni_test_attachment_role_refs(refs) := json.patch(
+	eni_test_attachment("arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole"),
+	[{"op": "replace", "path": "/expressions/role/references", "value": refs}],
+)
+
+test_lambda_indexed_role_missing_eni_policy if {
+	r := eni_test_deny([eni_test_role, eni_test_lambda_role_refs(["aws_iam_role.lambda[0].arn", "aws_iam_role.lambda[0]", "aws_iam_role.lambda"])])
+
+	r == {"Lambda attached to VPC is missing ENI policy: [\"aws_lambda_function.foo\"]"}
+}
+
+test_lambda_indexed_role_with_eni_policy if {
+	r := eni_test_deny([
+		eni_test_role,
+		eni_test_lambda_role_refs(["aws_iam_role.lambda[0].arn", "aws_iam_role.lambda[0]", "aws_iam_role.lambda"]),
+		eni_test_attachment_role_refs(["aws_iam_role.lambda[0].name", "aws_iam_role.lambda[0]"]),
+	])
+
+	count(r) == 0
+}
+
+test_lambda_for_each_role_missing_eni_policy if {
+	r := eni_test_deny([eni_test_role, eni_test_lambda_role_refs(["aws_iam_role.lambda[\"a.b\"].arn", "aws_iam_role.lambda[\"a.b\"]", "aws_iam_role.lambda"])])
+
+	r == {"Lambda attached to VPC is missing ENI policy: [\"aws_lambda_function.foo\"]"}
+}
+
+test_lambda_for_each_role_with_eni_policy if {
+	r := eni_test_deny([
+		eni_test_role,
+		eni_test_lambda_role_refs(["aws_iam_role.lambda[each.key].arn", "aws_iam_role.lambda", "each.key"]),
+		eni_test_attachment_role_refs(["aws_iam_role.lambda[\"a\"].name", "aws_iam_role.lambda[\"a\"]", "aws_iam_role.lambda"]),
+	])
+
+	count(r) == 0
+}
+
+eni_test_conditional_lambda := eni_test_lambda_role_refs(["var.x", "aws_iam_role.a.arn", "aws_iam_role.a", "aws_iam_role.b.arn", "aws_iam_role.b"])
+
+test_lambda_conditional_roles_missing_eni_policy if {
+	r := eni_test_deny([eni_test_conditional_lambda])
+
+	r == {"Lambda attached to VPC is missing ENI policy: [\"aws_lambda_function.foo\"]"}
+}
+
+test_lambda_conditional_roles_one_with_eni_policy if {
+	r := eni_test_deny([eni_test_conditional_lambda, eni_test_attachment_role_refs(["aws_iam_role.b.name", "aws_iam_role.b"])])
+
+	count(r) == 0
+}
+
+eni_test_document(name, actions) := {
+	"address": sprintf("data.aws_iam_policy_document.%s", [name]),
+	"type": "aws_iam_policy_document",
+	"expressions": {"statement": [{"actions": {"constant_value": actions}}]},
+}
+
+eni_test_two_document_policy := eni_test_role_policy({"references": [
+	"var.x",
+	"data.aws_iam_policy_document.a.json",
+	"data.aws_iam_policy_document.a",
+	"data.aws_iam_policy_document.b.json",
+	"data.aws_iam_policy_document.b",
+]})
+
+test_lambda_multiple_policy_documents_one_with_eni_actions if {
+	r := eni_test_deny([
+		eni_test_lambda,
+		eni_test_document("a", ["logs:*"]),
+		eni_test_document("b", ["ec2:*NetworkInterface*"]),
+		eni_test_two_document_policy,
+	])
+
+	count(r) == 0
+}
+
+test_lambda_multiple_policy_documents_without_eni_actions if {
+	r := eni_test_deny([
+		eni_test_lambda,
+		eni_test_document("a", ["logs:*"]),
+		eni_test_document("b", ["s3:GetObject"]),
+		eni_test_two_document_policy,
+	])
+
+	count(r) == 1
+}
+
+test_lambda_policy_document_without_static_statements_is_not_denied if {
+	r := eni_test_deny([
+		eni_test_lambda,
+		{"address": "data.aws_iam_policy_document.a", "type": "aws_iam_policy_document", "expressions": {}},
+		eni_test_role_policy({"references": ["data.aws_iam_policy_document.a.json", "data.aws_iam_policy_document.a"]}),
+	])
+
+	count(r) == 0
+}
+
+test_lambda_policy_document_with_source_documents_is_not_denied if {
+	document := json.patch(eni_test_document("a", ["logs:*"]), [{"op": "add", "path": "/expressions/source_policy_documents", "value": {"references": ["data.aws_iam_policy_document.b.json"]}}])
+	r := eni_test_deny([
+		eni_test_lambda,
+		document,
+		eni_test_role_policy({"references": ["data.aws_iam_policy_document.a.json", "data.aws_iam_policy_document.a"]}),
+	])
+
+	count(r) == 0
+}
+
+test_lambda_with_empty_subnets_is_not_in_vpc if {
+	lambda := json.patch(eni_test_lambda, [{"op": "replace", "path": "/expressions/vpc_config/0/subnet_ids", "value": {"constant_value": []}}])
+	r := eni_test_deny([eni_test_role, lambda])
+
+	count(r) == 0
+}
+
+eni_test_planned_deny(after, after_unknown) := r if {
+	lambda := json.patch(eni_test_lambda, [{"op": "replace", "path": "/expressions/vpc_config/0/subnet_ids", "value": {"references": ["var.subnet_ids"]}}])
+	r := main.deny_vpc_lambdas_missing_eni_policy with input as {
+		"configuration": {"root_module": {"resources": [eni_test_role, lambda]}},
+		"resource_changes": [
+			{"address": "aws_s3_bucket.foo", "type": "aws_s3_bucket", "change": {"actions": ["create"], "after": {}}},
+			{
+				"address": "aws_lambda_function.foo",
+				"type": "aws_lambda_function",
+				"change": {"actions": ["create"], "after": after, "after_unknown": after_unknown},
+			},
+		],
+	}
+}
+
+test_lambda_with_planned_empty_subnets_is_not_in_vpc if {
+	r := eni_test_planned_deny({"vpc_config": [{"subnet_ids": []}]}, {"vpc_config": [{"subnet_ids": []}]})
+
+	count(r) == 0
+}
+
+test_lambda_with_planned_subnets_is_in_vpc if {
+	r := eni_test_planned_deny({"vpc_config": [{"subnet_ids": ["subnet-123"]}]}, {"vpc_config": [{"subnet_ids": [false]}]})
+
+	count(r) == 1
+}
+
+test_lambda_with_unknown_planned_subnets_is_in_vpc if {
+	r := eni_test_planned_deny({"vpc_config": [{}]}, {"vpc_config": [{"subnet_ids": true}]})
+
+	count(r) == 1
 }

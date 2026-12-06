@@ -173,3 +173,86 @@ test_service_principal_deny_statement if {
 
 	count(r) == 0
 }
+
+service_principal_test_warn(statement) := r if {
+	r := main.warn_policy_documents_with_service_principals_and_no_account_conditions with input as {"resource_changes": [
+		{"address": "aws_s3_bucket.other", "type": "aws_s3_bucket", "change": {"after": {}}},
+		{
+			"address": "aws_iam_role.foo",
+			"type": "aws_iam_role",
+			"change": {"after": {"assume_role_policy": json.marshal({"Version": "2012-10-17", "Statement": [statement]})}},
+		},
+	]}
+}
+
+test_eks_pod_identity_trust_policy_exempt if {
+	r := service_principal_test_warn({
+		"Effect": "Allow",
+		"Principal": {"Service": "pods.eks.amazonaws.com"},
+		"Action": ["sts:AssumeRole", "sts:TagSession"],
+	})
+
+	count(r) == 0
+}
+
+test_assume_role_with_set_source_identity_exempt if {
+	r := service_principal_test_warn({
+		"Effect": "Allow",
+		"Principal": {"Service": "lambda.amazonaws.com"},
+		"Action": ["sts:AssumeRole", "sts:SetSourceIdentity", "sts:TagSession"],
+	})
+
+	count(r) == 0
+}
+
+test_tag_session_without_assume_role_not_exempt if {
+	r := service_principal_test_warn({
+		"Effect": "Allow",
+		"Principal": {"Service": "pods.eks.amazonaws.com"},
+		"Action": "sts:TagSession",
+	})
+
+	r == {"IAM policies with service principals and no account condition: [\"aws_iam_role.foo\"]"}
+}
+
+test_assume_role_with_other_actions_not_exempt if {
+	r := service_principal_test_warn({
+		"Effect": "Allow",
+		"Principal": {"Service": "pods.eks.amazonaws.com"},
+		"Action": ["sts:AssumeRole", "sts:TagSession", "s3:GetObject"],
+	})
+
+	count(r) == 1
+}
+
+test_negated_and_null_conditions_do_not_scope if {
+	every condition in [
+		{"StringNotEquals": {"aws:SourceAccount": "123456789012"}},
+		{"StringNotLike": {"aws:SourceAccount": "1234*"}},
+		{"ArnNotEquals": {"aws:SourceArn": "arn:aws:s3:::bucket"}},
+		{"ArnNotLike": {"aws:SourceArn": "arn:aws:s3:::bucket"}},
+		{"ForAnyValue:StringNotEqualsIgnoreCase": {"aws:SourceOrgPaths": "o-abc/*"}},
+		{"Null": {"aws:SourceArn": "false"}},
+	] {
+		count(service_principal_test_warn({
+			"Effect": "Allow",
+			"Principal": {"Service": "events.amazonaws.com"},
+			"Action": "sns:Publish",
+			"Condition": condition,
+		})) == 1
+	}
+}
+
+test_scoping_condition_alongside_null_condition if {
+	r := service_principal_test_warn({
+		"Effect": "Allow",
+		"Principal": {"Service": "events.amazonaws.com"},
+		"Action": "sns:Publish",
+		"Condition": {
+			"Null": {"aws:SourceArn": "false"},
+			"ArnEquals": {"aws:SourceArn": "arn:aws:events:ca-central-1:123456789012:rule/foo"},
+		},
+	})
+
+	count(r) == 0
+}

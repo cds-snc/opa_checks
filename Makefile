@@ -1,7 +1,12 @@
 .PHONY: fmt fmt-ci check generate-plan default test test-plan test-plan-ci update-plan-expected
 
 PLAN_EXPECTED := ./test_inputs/expected_results.txt
-PLAN_RESULTS := conftest test ./test_inputs/test.json -p ./aws_terraform --no-color --no-fail | grep -E '^(FAIL|WARN) ' | sort
+# Sorted FAIL/WARN findings for the plan fixture. conftest's exit code is checked
+# (it only fails on errors with --no-fail) so a broken run can't look like an
+# empty result, and LC_ALL=C keeps the order independent of the locale.
+PLAN_RESULTS = results=$$(conftest test ./test_inputs/test.json -p ./aws_terraform --no-color --no-fail) \
+	|| { echo "❌ conftest failed" >&2; exit 1; }; \
+	printf '%s\n' "$$results" | grep -E '^(FAIL|WARN) ' | LC_ALL=C sort
 
 default:
 	@echo "fmt    -- auto format all rego files"
@@ -43,4 +48,6 @@ test-plan-ci:
 		|| (echo "❌ plan results differ from $(PLAN_EXPECTED); run 'make update-plan-expected' if the change is intended" && exit 1)
 
 update-plan-expected:
-	@$(PLAN_RESULTS) > $(PLAN_EXPECTED)
+	@results=$$($(PLAN_RESULTS)) && [ -n "$$results" ] \
+		&& printf '%s\n' "$$results" > $(PLAN_EXPECTED) \
+		|| (echo "❌ no plan results; $(PLAN_EXPECTED) not updated" && exit 1)

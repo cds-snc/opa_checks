@@ -14,6 +14,7 @@ policy_documents_with_invalid_names[r] := resources if {
 		changes.type == "aws_iam_policy_document"
 		invalid := [i |
 			effect := changes.change.after.statement[i].effect
+			is_string(effect)
 			not valid_effects[effect]
 		]
 

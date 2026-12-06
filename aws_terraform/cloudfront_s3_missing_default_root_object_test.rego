@@ -106,17 +106,22 @@ test_s3_domain_origin_missing_default_root_object if {
 	r := main.deny_cloudfront_s3_missing_default_root_object with input as {"resource_changes": [{
 		"type": "aws_cloudfront_distribution",
 		"address": "aws_cloudfront_distribution.example",
-		"change": {"after": {"origin": [
-			{
-				"domain_name": "example.lambda-url.us-east-1.on.aws",
-				"custom_origin_config": [{"origin_protocol_policy": "https-only"}],
-			},
-			{
-				"domain_name": "my-bucket.s3.ca-central-1.amazonaws.com",
-				"origin_access_control_id": "",
-				"s3_origin_config": [],
-			},
-		]}},
+		"change": {"after": {
+			"default_cache_behavior": [{"target_origin_id": "s3"}],
+			"origin": [
+				{
+					"origin_id": "lambda",
+					"domain_name": "example.lambda-url.us-east-1.on.aws",
+					"custom_origin_config": [{"origin_protocol_policy": "https-only"}],
+				},
+				{
+					"origin_id": "s3",
+					"domain_name": "my-bucket.s3.ca-central-1.amazonaws.com",
+					"origin_access_control_id": "",
+					"s3_origin_config": [],
+				},
+			],
+		}},
 	}]}
 
 	count(r) == 1
@@ -157,4 +162,75 @@ test_s3_origin_missing_default_root_object_mixed_resources if {
 	]}
 
 	r == {"CloudFront distribution 'aws_cloudfront_distribution.bad' is served by an S3 bucket and must set a default_root_object to avoid exposing the contents of the distribution."}
+}
+
+cloudfront_test_alb_and_s3_origins := [
+	{
+		"origin_id": "alb",
+		"domain_name": "my-alb-123.ca-central-1.elb.amazonaws.com",
+		"custom_origin_config": [{"origin_protocol_policy": "https-only"}],
+		"s3_origin_config": [],
+	},
+	{
+		"origin_id": "assets",
+		"domain_name": "my-bucket.s3.ca-central-1.amazonaws.com",
+		"origin_access_control_id": "E2QWRUHAPOMQZL",
+		"custom_origin_config": [],
+		"s3_origin_config": [],
+	},
+]
+
+# Default cache behaviour targets a load balancer; S3 only serves another path -> no violation
+test_s3_secondary_origin_with_alb_default_origin if {
+	r := main.deny_cloudfront_s3_missing_default_root_object with input as {"resource_changes": [{
+		"type": "aws_cloudfront_distribution",
+		"address": "aws_cloudfront_distribution.example",
+		"change": {"after": {
+			"default_cache_behavior": [{"target_origin_id": "alb"}],
+			"ordered_cache_behavior": [{"path_pattern": "/static/*", "target_origin_id": "assets"}],
+			"origin": cloudfront_test_alb_and_s3_origins,
+		}},
+	}]}
+
+	count(r) == 0
+}
+
+# Default cache behaviour targets the S3 origin of a multi-origin distribution -> violation
+test_s3_default_origin_with_alb_secondary_origin if {
+	r := main.deny_cloudfront_s3_missing_default_root_object with input as {"resource_changes": [{
+		"type": "aws_cloudfront_distribution",
+		"address": "aws_cloudfront_distribution.example",
+		"change": {"after": {
+			"default_cache_behavior": [{"target_origin_id": "assets"}],
+			"origin": cloudfront_test_alb_and_s3_origins,
+		}},
+	}]}
+
+	count(r) == 1
+}
+
+# Default cache behaviour targets an origin group with an S3 member -> violation
+test_s3_origin_group_default_origin if {
+	r := main.deny_cloudfront_s3_missing_default_root_object with input as {"resource_changes": [{
+		"type": "aws_cloudfront_distribution",
+		"address": "aws_cloudfront_distribution.example",
+		"change": {"after": {
+			"default_cache_behavior": [{"target_origin_id": "group"}],
+			"origin_group": [{"origin_id": "group", "member": [{"origin_id": "assets"}, {"origin_id": "assets-failover"}]}],
+			"origin": cloudfront_test_alb_and_s3_origins,
+		}},
+	}]}
+
+	count(r) == 1
+}
+
+# Unresolvable default origin on a multi-origin distribution -> no violation
+test_s3_origin_with_unknown_default_origin if {
+	r := main.deny_cloudfront_s3_missing_default_root_object with input as {"resource_changes": [{
+		"type": "aws_cloudfront_distribution",
+		"address": "aws_cloudfront_distribution.example",
+		"change": {"after": {"origin": cloudfront_test_alb_and_s3_origins}},
+	}]}
+
+	count(r) == 0
 }
