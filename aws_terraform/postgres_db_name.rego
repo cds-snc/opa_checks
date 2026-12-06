@@ -1,6 +1,8 @@
 package main
 
-databases_with_invalid_names[r] = resources {
+import rego.v1
+
+databases_with_invalid_names[r] := resources if {
 	some r
 
 	changes := input.resource_changes[r]
@@ -11,7 +13,7 @@ databases_with_invalid_names[r] = resources {
 	]
 }
 
-deny_postgres_name[msg] {
+deny_postgres_name contains msg if {
 	address := databases_with_invalid_names[_]
 	address != []
 	msg := sprintf("Postgresql Database cannot use a reserved word as a name: %v", [address])

@@ -1,11 +1,13 @@
 package main
 
-invalid_pattern(parts) {
+import rego.v1
+
+invalid_pattern(parts) if {
 	# Unbalanced quotes
 	count(parts) % 2 == 0
 }
 
-invalid_pattern(parts) {
+invalid_pattern(parts) if {
 	# Invalid characters outside of quotes
 	indexes := [idx |
 		x := parts[i]
@@ -17,29 +19,29 @@ invalid_pattern(parts) {
 	count(indexes) > 0
 }
 
-invalid_pattern(parts) {
+invalid_pattern(parts) if {
 	# Double quotes
 	pattern := concat("\"", parts)
 	regex.match(`\"\"`, pattern)
 }
 
-cloudwatch_log_metric_pattern[r] = resources {
+cloudwatch_log_metric_pattern[r] := resources if {
 	changes := input.resource_changes[r]
 	resources := [resource |
 		resource := changes.address
 		changes.type == "aws_cloudwatch_log_metric_filter"
 
 		pattern := changes.change.after.pattern
-		pattern = replace(pattern, "\\\"", "＂")
+		normalized := replace(pattern, "\\\"", "＂")
 
-		regex.match(`[^[:alnum:],_,\s]`, pattern)
-		not regex.match(`(^{.+}$|^\[.+\]$)`, pattern)
-		parts := split(pattern, "\"")
+		regex.match(`[^[:alnum:],_,\s]`, normalized)
+		not regex.match(`(^{.+}$|^\[.+\]$)`, normalized)
+		parts := split(normalized, "\"")
 		invalid_pattern(parts)
 	]
 }
 
-warn_cloudwatch_log_metric_pattern[msg] {
+warn_cloudwatch_log_metric_pattern contains msg if {
 	resources := cloudwatch_log_metric_pattern[_]
 	resources != []
 	msg := sprintf("Cloudwatch log metric pattern is invalid: %v", [resources])

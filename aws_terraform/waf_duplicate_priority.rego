@@ -1,6 +1,8 @@
 package main
 
-waf_duplicate_priority[r] = resources {
+import rego.v1
+
+waf_duplicate_priority[r] := resources if {
 	changes := input.resource_changes[r]
 	resources := [resource |
 		resource := changes.address
@@ -13,7 +15,7 @@ waf_duplicate_priority[r] = resources {
 	]
 }
 
-deny_waf_duplicate_priority[msg] {
+deny_waf_duplicate_priority contains msg if {
 	resources := waf_duplicate_priority[_]
 	resources != []
 	msg := sprintf("WAF rules have duplicate priorities: %v", [resources])

@@ -1,6 +1,8 @@
 package main
 
-reserved_words = {
+import rego.v1
+
+reserved_words := {
 	"ALL",
 	"ANALYSE",
 	"ANALYZE",

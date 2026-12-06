@@ -1,8 +1,10 @@
 package tests
 
+import rego.v1
+
 import data.main as main
 
-test_unbalanced_quotes {
+test_unbalanced_quotes if {
 	r := main.warn_cloudwatch_log_metric_pattern with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_cloudwatch_log_metric_filter",
@@ -13,7 +15,7 @@ test_unbalanced_quotes {
 	r[_] == "Cloudwatch log metric pattern is invalid: [\"foo\"]"
 }
 
-test_dissallowed_characters_outside_quotes {
+test_dissallowed_characters_outside_quotes if {
 	r := main.warn_cloudwatch_log_metric_pattern with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_cloudwatch_log_metric_filter",
@@ -24,7 +26,7 @@ test_dissallowed_characters_outside_quotes {
 	r[_] == "Cloudwatch log metric pattern is invalid: [\"foo\"]"
 }
 
-test_consecutive_quotes {
+test_consecutive_quotes if {
 	r := main.warn_cloudwatch_log_metric_pattern with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_cloudwatch_log_metric_filter",
@@ -35,7 +37,7 @@ test_consecutive_quotes {
 	r[_] == "Cloudwatch log metric pattern is invalid: [\"foo\"]"
 }
 
-test_original_case {
+test_original_case if {
 	r := main.warn_cloudwatch_log_metric_pattern with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_cloudwatch_log_metric_filter",
@@ -46,7 +48,7 @@ test_original_case {
 	r[_] == "Cloudwatch log metric pattern is invalid: [\"foo\"]"
 }
 
-test_dissallowed_characters_inside_quotes {
+test_dissallowed_characters_inside_quotes if {
 	r := main.warn_cloudwatch_log_metric_pattern with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_cloudwatch_log_metric_filter",
@@ -56,7 +58,7 @@ test_dissallowed_characters_inside_quotes {
 	count(r) == 0
 }
 
-test_no_dissallowed_characters {
+test_no_dissallowed_characters if {
 	r := main.warn_cloudwatch_log_metric_pattern with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_cloudwatch_log_metric_filter",
@@ -66,7 +68,7 @@ test_no_dissallowed_characters {
 	count(r) == 0
 }
 
-test_no_pattern {
+test_no_pattern if {
 	r := main.warn_cloudwatch_log_metric_pattern with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_cloudwatch_log_metric_filter",
@@ -76,7 +78,7 @@ test_no_pattern {
 	count(r) == 0
 }
 
-test_curly_braces {
+test_curly_braces if {
 	r := main.warn_cloudwatch_log_metric_pattern with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_cloudwatch_log_metric_filter",
@@ -86,7 +88,7 @@ test_curly_braces {
 	count(r) == 0
 }
 
-test_brackets {
+test_brackets if {
 	r := main.warn_cloudwatch_log_metric_pattern with input as {"resource_changes": [{
 		"address": "foo",
 		"type": "aws_cloudwatch_log_metric_filter",
@@ -94,4 +96,47 @@ test_brackets {
 	}]}
 
 	count(r) == 0
+}
+
+test_escaped_quotes_still_checked if {
+	r := main.warn_cloudwatch_log_metric_pattern with input as {"resource_changes": [{
+		"address": "foo",
+		"type": "aws_cloudwatch_log_metric_filter",
+		"change": {"after": {"pattern": "! foo \\\"bar\\\""}},
+	}]}
+
+	count(r) == 1
+	r[_] == "Cloudwatch log metric pattern is invalid: [\"foo\"]"
+}
+
+test_escaped_quotes_inside_quotes_valid if {
+	r := main.warn_cloudwatch_log_metric_pattern with input as {"resource_changes": [{
+		"address": "foo",
+		"type": "aws_cloudwatch_log_metric_filter",
+		"change": {"after": {"pattern": "\"foo \\\"bar\\\" baz\""}},
+	}]}
+
+	count(r) == 0
+}
+
+test_pattern_mixed_resources if {
+	r := main.warn_cloudwatch_log_metric_pattern with input as {"resource_changes": [
+		{
+			"address": "not_metric_filter",
+			"type": "aws_cloudwatch_log_subscription_filter",
+			"change": {"after": {"pattern": "\"foo"}},
+		},
+		{
+			"address": "good",
+			"type": "aws_cloudwatch_log_metric_filter",
+			"change": {"after": {"pattern": "\"ERROR: foo\""}},
+		},
+		{
+			"address": "bad",
+			"type": "aws_cloudwatch_log_metric_filter",
+			"change": {"after": {"pattern": "\"foo"}},
+		},
+	]}
+
+	r == {"Cloudwatch log metric pattern is invalid: [\"bad\"]"}
 }

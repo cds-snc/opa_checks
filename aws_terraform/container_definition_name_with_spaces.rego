@@ -1,6 +1,8 @@
 package main
 
-container_definition_name_with_spaces[r] = resources {
+import rego.v1
+
+container_definition_name_with_spaces[r] := resources if {
 	changes := input.resource_changes[r]
 	resources := [resource |
 		resource := changes.address
@@ -10,7 +12,7 @@ container_definition_name_with_spaces[r] = resources {
 	]
 }
 
-deny_container_definition_name_with_spaces[msg] {
+deny_container_definition_name_with_spaces contains msg if {
 	resources := container_definition_name_with_spaces[_]
 	resources != []
 	msg := sprintf("Container definition contains spaces: %v", [resources])

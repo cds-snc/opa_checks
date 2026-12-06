@@ -83,8 +83,8 @@ resource "aws_lambda_function" "test_vpc_lambda_with_eni_policy" {
   runtime = "nodejs16.x"
 
   vpc_config {
-    security_group_ids = []
-    subnet_ids         = []
+    security_group_ids = ["sg-0123456789abcdef0"]
+    subnet_ids         = ["subnet-0123456789abcdef0"]
   }
 }
 
@@ -99,7 +99,7 @@ resource "aws_lambda_function" "test_vpc_lambda_with_missing_eni_policy" {
   runtime = "nodejs16.x"
 
   vpc_config {
-    security_group_ids = []
-    subnet_ids         = []
+    security_group_ids = ["sg-0123456789abcdef0"]
+    subnet_ids         = ["subnet-0123456789abcdef0"]
   }
 }

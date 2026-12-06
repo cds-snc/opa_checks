@@ -3,23 +3,45 @@ on:
   workflow_dispatch:
   pull_request:
 
-env: 
-  OPA_VERSION: "v0.32.0"
+permissions:
+  contents: read
+
+env:
+  # Update each version together with the SHA-256 of its linux amd64 release asset.
+  OPA_VERSION: "v1.23.0"
+  OPA_SHA256: "5a3fe2aee94c370a5cdf59acca2101e2a48ae17d2cf911d45f0af6cdd3fe4e6a" # opa_linux_amd64_static
+  CONFTEST_VERSION: "0.71.1"
+  CONFTEST_SHA256: "c3f6b2a753bd56e377a1e51a95ae3e057f926f2e9139f7d5b5dfbbaf810f7985" # conftest_0.71.1_Linux_x86_64.tar.gz
+
 jobs:
   lint-and-test:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v2 
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - name: Make bin folder
         run: |
           mkdir -p bin
-          echo "$GITHUB_WORKSPACE/bin" >> $GITHUB_PATH
-      - name: Install Opa
+          echo "$GITHUB_WORKSPACE/bin" >> "$GITHUB_PATH"
+
+      - name: Install OPA
         run: |
-          curl -L -o opa https://openpolicyagent.org/downloads/${OPA_VERSION}/opa_linux_amd64_static \
-          && chmod +x opa \
-          && mv opa bin/opa \
+          curl -fsSLO "https://openpolicyagent.org/downloads/${OPA_VERSION}/opa_linux_amd64_static"
+          echo "${OPA_SHA256}  opa_linux_amd64_static" | sha256sum --check --strict
+          install -m 755 opa_linux_amd64_static bin/opa
+          rm opa_linux_amd64_static
+
+      - name: Install Conftest
+        run: |
+          FILE="conftest_${CONFTEST_VERSION}_Linux_x86_64.tar.gz"
+          curl -fsSLO "https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}/${FILE}"
+          echo "${CONFTEST_SHA256}  ${FILE}" | sha256sum --check --strict
+          tar -zxf "${FILE}" -C bin conftest
+          rm "${FILE}"
+
       - name: OPA Format
         run: |
           files=$(make fmt-ci)
@@ -28,5 +50,12 @@ jobs:
             echo "$files"
             exit 1
           fi
+
+      - name: OPA Check
+        run: make check
+
       - name: OPA Test aws_terraform rules
         run: make test
+
+      - name: Conftest plan check
+        run: make test-plan-ci

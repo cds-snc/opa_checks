@@ -1,6 +1,8 @@
 package main
 
-container_definition_template_with_trailing_comma[r] = resources {
+import rego.v1
+
+container_definition_template_with_trailing_comma[r] := resources if {
 	changes := input.resource_changes[r]
 	resources := [resource |
 		resource := changes.address
@@ -9,7 +11,7 @@ container_definition_template_with_trailing_comma[r] = resources {
 	]
 }
 
-deny_container_definition_template_with_trailing_comma[msg] {
+deny_container_definition_template_with_trailing_comma contains msg if {
 	resources := container_definition_template_with_trailing_comma[_]
 	resources != []
 	msg := sprintf("Container definition contains trailing commas: %v", [resources])
